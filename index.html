@@ -79963,4 +79963,275 @@ html body button:disabled{opacity:.55}
 </style>
 <!-- boutons-da-verre-cristal-257 -->
 
+<!-- correctif-chalet-etoile-sapin-25dec -->
+<style id="correctif-chalet-etoile-sapin-25dec">
+/* ===== Correctif chalet / étoile / sapin (25 déc. 2026) =====
+   Retours Marius sur la 2.57 publiée : « je vois pas le chalet
+   quand je clique sur le sapin, ça marche que si je clique sur
+   l'écriture, et non sur l'étoile » et « je ne vois qu'une
+   lueur dans le chalet, pas le chalet ».
+   Causes trouvées :
+   1) Sur téléphone, la zone à toucher commençait à 50vw alors
+      que l'étoile est au centre du sapin, vers 48vw : seule
+      l'étiquette « Touche l'étoile » (à 62 % du sapin) tombait
+      dedans. La zone couvre maintenant l'étoile, l'étiquette et le haut
+      du sapin, centrée sur le sapin réel par le script
+      ci-dessous, téléphone et PC ; le reste du sapin visible
+      (branches, cadeaux) ouvre aussi le zoom chalet par
+      délégation de clic, sans voler les touchers des encarts
+      et boutons de l'accueil.
+   2) L'image du chalet (assets/chalet-isometrique-noel.webp,
+      présente dans les assets de l'aperçu) n'était ni
+      préchargée ni protégée : pendant/après un échec de
+      chargement, seules les lueurs de la surcouche se voyaient
+      sur le fond bleu. Image forcée visible en plein écran,
+      préchargée dès l'accueil, repli automatique sur
+      assets/chalet-noel.webp si le premier fichier échoue. */
+html body #landingScreen .xmas-pine-hotspot{
+  position:fixed!important;z-index:90!important;
+  /* Forme étoile + étiquette + haut du sapin : le reste de
+     l'accueil (titre, Bonjour, encarts) garde ses touchers. */
+  clip-path:polygon(50% 0%,64% 18%,60% 38%,98% 52%,98% 90%,
+    62% 90%,70% 100%,30% 100%,38% 62%,40% 38%,36% 18%)!important;
+  background:transparent!important;
+  border:none!important;box-shadow:none!important;
+  cursor:pointer!important;touch-action:pan-y!important;
+  -webkit-tap-highlight-color:transparent!important}
+html body #landingScreen .xmas-pine-hotspot:focus-visible{
+  outline:3px dashed rgba(255,233,168,.95)!important;
+  outline-offset:-6px!important;border-radius:24px!important}
+body.xmas-scene-open .xmas-pine-hotspot,
+body.xmas-zooming .xmas-pine-hotspot{visibility:hidden!important}
+/* Noël seulement en décembre, étiquette comprise. */
+html[data-month-theme]:not([data-month="11"]) body .xmas-star-btn,
+html[data-month-theme]:not([data-month="11"]) body #xmasStarOverlay{
+  display:none!important}
+/* Chalet plein écran : l'image d'abord, les lueurs par-dessus,
+   aucun voile opaque entre les deux. */
+#xmasStarOverlay .xmas-photo-frame{
+  opacity:1!important;visibility:visible!important;
+  background:#0a3d66!important}
+#xmasStarOverlay .xmas-chalet-img,
+.xmas-mini-chalet img{
+  display:block!important;opacity:1!important;
+  visibility:visible!important}
+#xmasStarOverlay.is-open .xmas-star-card::after{
+  opacity:.35!important}
+</style>
+<script>
+/* Correctif chalet / étoile / sapin (25 déc. 2026) : voir le
+   style ci-dessus. Aucune donnée lue, aucun envoi. */
+(function () {
+  "use strict";
+  var landing = document.getElementById("landingScreen");
+  var tree = document.querySelector(".xmas-star-btn");
+  var hotspot = document.querySelector(".xmas-pine-hotspot");
+  if (!landing || !tree || !hotspot) return;
+
+  /* 1) La zone à toucher épouse exactement le sapin affiché
+        (étoile au sommet comprise), à toutes les tailles. */
+  function syncHotspot() {
+    var r = tree.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    /* Zone du haut du sapin : étoile, étiquette et branches
+       du haut, centrée sur le sapin réel (pas décalée à
+       droite comme avant). Le reste du sapin visible est
+       repris par la délégation de clic ci-dessous. */
+    var s = hotspot.style;
+    s.setProperty("left", (r.left + r.width * 0.22) + "px", "important");
+    s.setProperty("top", r.top + "px", "important");
+    s.setProperty("width", (r.width * 0.56) + "px", "important");
+    s.setProperty("height", (r.height * 0.22) + "px", "important");
+    s.setProperty("right", "auto", "important");
+    s.setProperty("bottom", "auto", "important");
+  }
+  syncHotspot();
+  window.addEventListener("resize", syncHotspot, { passive: true });
+  window.addEventListener("orientationchange", function () {
+    setTimeout(syncHotspot, 120);
+  }, { passive: true });
+  window.addEventListener("load", syncHotspot);
+  setTimeout(syncHotspot, 350);
+  setTimeout(syncHotspot, 1200);
+  if (window.ResizeObserver) {
+    try { new ResizeObserver(syncHotspot).observe(tree); } catch (e) {}
+  }
+
+  /* 2) Toucher l'étoile, le sapin ou l'écriture ouvre le zoom
+        chalet. Les vrais boutons/encarts de l'accueil restent
+        prioritaires : seuls les touchers sur le fond, le sapin
+        visible ou son étiquette sont repris ici. */
+  function onTree(x, y) {
+    var label = tree.querySelector(".xmas-star-label");
+    if (label) {
+      var lr = label.getBoundingClientRect();
+      if (x >= lr.left - 14 && x <= lr.right + 14 &&
+          y >= lr.top - 14 && y <= lr.bottom + 14) return true;
+    }
+    var r = tree.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    var rx = (x - r.left) / r.width;
+    var ry = (y - r.top) / r.height;
+    if (rx < 0 || rx > 1 || ry < 0 || ry > 1) return false;
+    /* Étoile au sommet : centre du sapin, haut de l'image. */
+    if (Math.abs(rx - 0.5) < 0.17 && ry < 0.23) return true;
+    /* Silhouette du sapin : étroite en haut, large au pied. */
+    if (ry < 0.05 || ry > 0.94) return false;
+    var f = Math.max(0, Math.min(1, (ry - 0.08) / 0.84));
+    var half = 0.05 + 0.34 * Math.pow(f, 0.9);
+    return Math.abs(rx - 0.5) <= half;
+  }
+  landing.addEventListener("click", function (ev) {
+    if (document.body.classList.contains("xmas-scene-open") ||
+        document.body.classList.contains("xmas-zooming")) return;
+    var t = ev.target;
+    if (!t || t === hotspot) return; /* le bouton fait déjà le travail */
+    if (t.closest && t.closest(
+      "button,a,input,select,textarea,label,summary," +
+      "[role='button'],[contenteditable]," +
+      ".landing-tile,.landing-entry,.landing-widget," +
+      ".landing-quick-btn,.landing-patch,.mobile-bottom-nav")) return;
+    var wrap = landing.querySelector(".landing-wrap");
+    if (wrap && t !== wrap && wrap.contains(t)) return;
+    if (!onTree(ev.clientX, ev.clientY)) return;
+    hotspot.click();
+  });
+
+  /* 3) Chalet visible : préchargement dès l'accueil, image en
+        priorité, repli sur l'autre chalet des assets si le
+        fichier isométrique échoue (plus jamais la lueur seule). */
+  var FALLBACK = "assets/chalet-noel.webp";
+  function guardImg(img) {
+    if (!img || img.getAttribute("data-xmas-guarded")) return;
+    img.setAttribute("data-xmas-guarded", "1");
+    img.loading = "eager";
+    try { img.fetchPriority = "high"; } catch (e) {}
+    img.addEventListener("error", function () {
+      if (img.getAttribute("src") !== FALLBACK) img.src = FALLBACK;
+    });
+    if (img.complete && img.naturalWidth === 0 &&
+        img.getAttribute("src") !== FALLBACK) {
+      img.src = FALLBACK;
+    }
+  }
+  document.querySelectorAll(
+    "#xmasStarOverlay .xmas-chalet-img, .xmas-mini-chalet img"
+  ).forEach(guardImg);
+  var pre = new Image();
+  pre.src = "assets/chalet-isometrique-noel.webp";
+})();
+</script>
+<!-- correctif-chalet-etoile-sapin-25dec -->
+<!-- correctif-carte-barre-fond-25dec -->
+<style id="correctif-carte-barre-fond-25dec">
+/* ===== Correctif 25 déc. 2026 (aperçu avant-sapin) =====
+   1. « La barre du bas » enregistrée (capture entourée de
+      l'aperçu fonds/palettes) : pilule compacte resserrée
+      centrée Accueil/Carte/Suivi/Calendrier, décollée du
+      bas, boutons transparents, onglet actif plein.
+      Tailles en px comme la référence : le zoom du site ne
+      la gonfle plus.
+   2. Onglet Carte : le fond voilé / la carte se prolongent
+      jusqu'en bas de l'écran, bord à bord, derrière et
+      autour de la barre compacte, sans coupure avant elle.
+      La liste des établissements reste en dessous, au slide. */
+@media (max-width:720px){
+  html body .mobile-bottom-nav{
+    display:flex!important;flex-direction:row!important;
+    align-items:center!important;justify-content:center!important;
+    left:50%!important;right:auto!important;
+    width:max-content!important;
+    max-width:calc(100vw - 20px)!important;
+    bottom:calc(12px + max(env(safe-area-inset-bottom,0px),
+      var(--bottom-padding,0px)))!important;
+    transform:translateX(-50%)!important;
+    gap:4px!important;padding:7px!important;
+    border-radius:999px!important}
+  html body .mobile-bottom-nav button{
+    flex:0 1 auto!important;
+    min-height:46px!important;min-width:0!important;
+    padding:6px 10px!important;gap:2px!important;
+    border-radius:999px!important;
+    background:transparent!important;
+    border:1px solid transparent!important;
+    box-shadow:none!important;color:var(--text)!important;
+    font-size:12px!important;font-weight:650!important;
+    line-height:1.15!important;letter-spacing:0!important}
+  html body .mobile-bottom-nav button .mbn-icon svg{
+    width:21px!important;height:21px!important}
+  html body .mobile-bottom-nav button.active,
+  html body .mobile-bottom-nav button.is-active,
+  html body .mobile-bottom-nav button[aria-current="page"],
+  html body .mobile-bottom-nav button[aria-selected="true"]{
+    background:var(--btn)!important;color:#ffffff!important;
+    border-color:transparent!important;
+    box-shadow:0 8px 20px rgba(0,0,0,.18)!important}
+  /* FALC : même pilule resserrée, juste un peu plus lisible. */
+  :root[data-falc="on"] body .mobile-bottom-nav{
+    width:max-content!important;
+    max-width:calc(100vw - 16px)!important}
+  :root[data-falc="on"] body .mobile-bottom-nav button{
+    min-height:52px!important;font-size:13px!important;
+    padding:7px 11px!important}
+  /* Fond d'écran plein écran bord à bord : les couches du
+     fond couvrent aussi la bande du bas, derrière la barre. */
+  html body .sky-day,html body .winter-snow,
+  html body #monthParticles{
+    top:0!important;bottom:calc(-1 * max(
+      env(safe-area-inset-bottom,0px),
+      var(--bottom-padding,0px)))!important;
+    height:auto!important;min-height:100lvh!important}
+  /* Carte jusqu'en bas : la coque de carte descend derrière
+     la barre compacte jusqu'au bord bas de l'écran, sans
+     bande voilée coupée avant la barre. */
+  html body #view-carte .map-shell{
+    width:calc(100% + 1.3rem)!important;
+    margin-left:-.65rem!important;margin-right:-.65rem!important;
+    height:calc(100svh - 158px)!important;
+    min-height:420px!important;
+    border-radius:24px 24px 0 0!important;
+    border-bottom:none!important}
+  /* Source et contrôles bas de carte : au-dessus de la barre
+     compacte, jamais cachés derrière elle. */
+  html body #view-carte .leaflet-bottom.leaflet-right{
+    bottom:calc(82px + max(env(safe-area-inset-bottom,0px),
+      var(--bottom-padding,0px)))!important;right:4px!important}
+}
+</style>
+<!-- correctif-carte-barre-fond-25dec -->
+<!-- voile-bas-onglets-25dec -->
+<style id="voile-bas-onglets-25dec">
+/* ===== Fond plein écran sans voile, tous les onglets
+   (25 déc. 2026) =====
+   En swipant tout en bas d'un onglet, le léger voile derrière
+   le contenu s'arrêtait avant le bas de l'écran : bande sans
+   voile derrière la barre compacte, coupure visible au slide.
+   Le voile descend maintenant jusqu'au bord bas, derrière et
+   autour de la barre, sur Carte, Établissements, Suivi,
+   Calendrier et les autres pages de l'app.
+   Accueil : pas de voile du tout, fond plein écran bord à
+   bord sans voile (le voile est porté par #app, masqué sur
+   l'accueil). */
+@media (max-width:720px){
+  /* Fond d'écran plein écran bord à bord, toutes pages :
+     les couches du fond couvrent aussi la bande du bas
+     (barre du téléphone / cadre), sans coupure. */
+  html body .sky-day,html body .sky-horizon,
+  html body .winter-scene-global,html body .winter-snow,
+  html body #monthParticles,html body .month-mist{
+    bottom:calc(-1 * max(env(safe-area-inset-bottom,0px),
+      var(--bottom-padding,0px)))!important}
+  html body .sky-day,html body #monthParticles{
+    min-height:100lvh!important;height:auto!important}
+  /* Aucun voile d'arrière-plan, sur aucun onglet
+     (25 déc. 2026) : fond plein écran bord à bord,
+     sans voile derrière la barre compacte. */
+  html body #app:not(.hidden)::after{
+    content:none!important;display:none!important}
+  /* Accueil : aucun voile, fond plein écran sans voile. */
+  html body #landingScreen:not(.hidden)::after{
+    content:none!important;display:none!important}
+}
+</style>
+<!-- voile-bas-onglets-25dec -->
 </body></html>
