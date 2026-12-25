@@ -77615,13 +77615,13 @@ body.xmas-scene-open .xmas-santa-spark{
         xmasMelodyAudio = new Audio("assets/noel-vive-le-vent-boite-musique.mp3");
         xmasMelodyAudio.loop = true;
         xmasMelodyAudio.preload = "auto";
-        xmasMelodyAudio.volume = 0.42;
+        xmasMelodyAudio.volume = 0.9;
       }
       if (!xmasBellsAudio) {
         xmasBellsAudio = new Audio("assets/noel-grelots-traineau.mp3");
         xmasBellsAudio.loop = true;
         xmasBellsAudio.preload = "auto";
-        xmasBellsAudio.volume = 0.95;
+        xmasBellsAudio.volume = 0.3;
       }
       if (!xmasMuted) {
         var p1 = xmasMelodyAudio.play(); if (p1 && p1.catch) p1.catch(function () {});
