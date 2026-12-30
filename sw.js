@@ -1,5 +1,5 @@
 /* Mon Stage en carte — application installable (PWA), gratuite, sans store.
-   Version 2.58 (28 décembre 2026).
+   Version 2.59 (30 décembre 2026).
    Ce fichier doit être publié à la racine du site, à côté de index.html
    (sur GitHub Pages : à la racine du dépôt, avec le dossier assets/).
 
@@ -22,7 +22,7 @@
    fichiers du site le sont. Les requêtes vers d'autres origines
    (carte, Google, Firebase…) partent en réseau direct, jamais en
    cache. */
-var CACHE = "mon-stage-en-carte-2.58";
+var CACHE = "mon-stage-en-carte-2.59";
 var CORE = ["./", "./index.html", "./assets/manifest.webmanifest",
   "./assets/palettes-mois.js",
   "./assets/logo-mon-stage-en-carte.webp",
